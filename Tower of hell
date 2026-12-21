@@ -36,8 +36,8 @@ local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer
 
-local Tab = Window:CreateTab("Principal", 4483452458)
-local Section = Tab:CreateSection("Funções")
+local Tab = Window:CreateTab("Character", 4483452458)
+local Section = Tab:CreateSection("Functions")
 
 -- ============================
 -- HELPERS
@@ -51,7 +51,7 @@ end
 -- VELOCIDADE
 -- ============================
 Tab:CreateSlider({
-   Name = "Velocidade (WalkSpeed)",
+   Name = "WalkSpeed",
    Range = {16, 500},
    Increment = 1,
    Suffix = "speed",
@@ -135,7 +135,7 @@ local function stopFly()
 end
 
 Tab:CreateToggle({
-   Name = "Voar (WASD + Space/Ctrl)",
+   Name = "Fly (WASD + Space/Ctrl",
    CurrentValue = false,
    Flag = "Fly",
    Callback = function(Value)
@@ -145,7 +145,7 @@ Tab:CreateToggle({
 
 -- Velocidade do voo
 Tab:CreateSlider({
-   Name = "Velocidade do Voo",
+   Name = "Fly Speed",
    Range = {10, 300},
    Increment = 5,
    Suffix = "speed",
@@ -160,7 +160,7 @@ Tab:CreateSlider({
 -- MISC
 -- ============================
 Tab:CreateButton({
-   Name = "Resetar Personagem",
+   Name = "Reset Character",
    Callback = function()
 		local char, hum = getCharacter()
 		hum.Health = 0
