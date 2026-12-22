@@ -309,3 +309,94 @@ TeleportTab:CreateButton({
 		end
 	end,
 })
+
+-- ============================
+-- TOPO DA TORRE (luz branca do finish)
+-- ============================
+TeleportTab:CreateSection("Tower")
+
+local function getTower()
+	return workspace:FindFirstChild("tower") or workspace:FindFirstChild("Tower")
+end
+
+-- Procura a luz branca do finish dentro da torre
+local function findFinishLight()
+	local tower = getTower()
+	if not tower then return nil end
+
+	-- 1) nome mais comum: FinishGlow
+	for _, v in ipairs(tower:GetDescendants()) do
+		if v:IsA("BasePart") and v.Name:lower():find("finishglow") then
+			return v
+		end
+	end
+
+	-- 2) qualquer parte Neon branca/clara no topo (a luz do portal)
+	local best, bestY = nil, -math.huge
+	for _, v in ipairs(tower:GetDescendants()) do
+		if v:IsA("BasePart") and v.Material == Enum.Material.Neon then
+			local c = v.Color
+			local isLight = (c.R > 0.8 and c.G > 0.8 and c.B > 0.8)
+			if isLight and v.Position.Y > bestY then
+				best, bestY = v, v.Position.Y
+			end
+		end
+	end
+	if best then return best end
+
+	-- 3) fallback: finish genérico
+	local finishes = tower:FindFirstChild("finishes")
+	if finishes then
+		local f = finishes:FindFirstChild("Finish") or finishes:FindFirstChildWhichIsA("BasePart")
+		if f then return f end
+	end
+	local sections = tower:FindFirstChild("sections")
+	if sections then
+		local finish = sections:FindFirstChild("finish") or sections:FindFirstChild("Finish")
+		if finish then
+			local p = finish:FindFirstChild("FinishGlow", true)
+				or finish:FindFirstChild("Finish", true)
+				or finish:FindFirstChild("exit", true)
+			if p and p:IsA("BasePart") then return p end
+		end
+	end
+	return nil
+end
+
+-- Teleporta pra luz branca, parando 6 studs antes dela (dentro do corredor)
+TeleportTab:CreateButton({
+	Name = "Teleport to Finish Light (corredor)",
+	Callback = function()
+		local light = findFinishLight()
+		if not light then
+			notify("Luz do finish não encontrada", "A torre ainda não carregou.")
+			return
+		end
+
+		-- Direção: do centro da torre em direção à luz, para pousar do lado de dentro
+		local tower = getTower()
+		local centerPos = tower and tower:GetPivot().Position or light.Position
+		local dir = (light.Position - centerPos)
+		dir = Vector3.new(dir.X, 0, dir.Z)
+		if dir.Magnitude < 0.1 then
+			dir = Vector3.new(0, 0, -1)
+		end
+		dir = dir.Unit
+
+		local dest = light.Position - dir * 6 + Vector3.new(0, 3, 0)
+		teleportTo(dest)
+	end,
+})
+
+-- Variante: teleporta exatamente em cima da luz (ativa o finish na hora)
+TeleportTab:CreateButton({
+	Name = "Touch Finish Light (ativar)",
+	Callback = function()
+		local light = findFinishLight()
+		if light then
+			teleportTo(light.Position)
+		else
+			notify("Luz do finish não encontrada", "A torre ainda não carregou.")
+		end
+	end,
+})
