@@ -246,7 +246,7 @@ end
 
 -- Teleporta pra luz branca, parando 6 studs antes dela (dentro do corredor)
 TeleportTab:CreateButton({
-	Name = "Teleport to Finish Light (corredor)",
+	Name = "Teleport to Finish",
 	Callback = function()
 		local light = findFinishLight()
 		if not light then
@@ -271,13 +271,13 @@ TeleportTab:CreateButton({
 
 -- Variante: teleporta exatamente em cima da luz (ativa o finish na hora)
 TeleportTab:CreateButton({
-	Name = "Touch Finish Light (ativar)",
+	Name = "Activate Tower",
 	Callback = function()
 		local light = findFinishLight()
 		if light then
 			teleportTo(light.Position)
 		else
-			notify("Luz do finish não encontrada", "A torre ainda não carregou.")
+			notify("Finish light not found.", "The tower hasn't loaded yet.")
 		end
 	end,
 })
