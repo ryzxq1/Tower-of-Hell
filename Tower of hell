@@ -7,7 +7,7 @@ local Window = Rayfield:CreateWindow({
    ShowText = "RyzeHUB",
    Theme = "Amethyst",
    ToggleUIKeybind = "K",
-   DisableRayfieldPrompts = True,
+   DisableRayfieldPrompts = true,
    DisableBuildWarnings = false,
    ConfigurationSaving = {
       Enabled = true,
@@ -111,6 +111,7 @@ local function startFly()
 
 	flyConnection = RunService.RenderStepped:Connect(function()
 		local cam = workspace.CurrentCamera
+		if not root or not root.Parent then return end
 		bodyGyro.CFrame = CFrame.new(root.Position, cam.CFrame.Position) -- olha pra câmera
 
 		local moveDir = Vector3.zero
@@ -121,7 +122,11 @@ local function startFly()
 		if UIS:IsKeyDown(Enum.KeyCode.Space) then moveDir += Vector3.new(0, 1, 0) end
 		if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then moveDir -= Vector3.new(0, 1, 0) end
 
-		bodyVel.Velocity = moveDir.Unit.Magnitude > 0 and moveDir.Unit * flySpeed or Vector3.zero
+		if moveDir.Magnitude > 0 then
+			bodyVel.Velocity = moveDir.Unit * flySpeed
+		else
+			bodyVel.Velocity = Vector3.zero
+		end
 	end)
 end
 
@@ -129,13 +134,15 @@ local function stopFly()
 	flying = false
 	if flyConnection then flyConnection:Disconnect() flyConnection = nil end
 	local char, _, root = getCharacter()
-	for _, v in pairs(root:GetChildren()) do
-		if v:IsA("BodyGyro") or v:IsA("BodyVelocity") then v:Destroy() end
+	if root then
+		for _, v in pairs(root:GetChildren()) do
+			if v:IsA("BodyGyro") or v:IsA("BodyVelocity") then v:Destroy() end
+		end
 	end
 end
 
 Tab:CreateToggle({
-   Name = "Fly (WASD + Space/Ctrl",
+   Name = "Fly (WASD + Space/Ctrl)",
    CurrentValue = false,
    Flag = "Fly",
    Callback = function(Value)
@@ -164,5 +171,141 @@ Tab:CreateButton({
    Callback = function()
 		local char, hum = getCharacter()
 		hum.Health = 0
+	end,
+})
+
+-- ============================
+-- TELEPORT
+-- ============================
+local TeleportTab = Window:CreateTab("Teleport", 4483452458)
+
+local function teleportTo(pos)
+	local char, hum, root = getCharacter()
+	if root then
+		root.AssemblyLinearVelocity = Vector3.zero
+		root.CFrame = CFrame.new(pos)
+	end
+end
+
+local function notify(title, content)
+	Rayfield:Notify({ Title = title, Content = content, Duration = 3 })
+end
+
+-- ============================
+-- CHECKPOINTS PESSOAIS (3 slots)
+-- ============================
+TeleportTab:CreateSection("Checkpoints")
+
+local checkpointSlots = {}
+
+for i = 1, 3 do
+	checkpointSlots[i] = nil
+
+	TeleportTab:CreateButton({
+		Name = "Save Checkpoint " .. i,
+		Callback = function()
+			local _, _, root = getCharacter()
+			if root then
+				checkpointSlots[i] = root.Position
+				notify("Checkpoint " .. i .. " salvo", string.format(
+					"X: %.0f  Y: %.0f  Z: %.0f",
+					checkpointSlots[i].X, checkpointSlots[i].Y, checkpointSlots[i].Z
+				))
+			end
+		end,
+	})
+
+	TeleportTab:CreateButton({
+		Name = "Teleport to Checkpoint " .. i,
+		Callback = function()
+			if checkpointSlots[i] then
+				teleportTo(checkpointSlots[i])
+			else
+				notify("Checkpoint " .. i .. " vazio", "Salve uma posição primeiro.")
+			end
+		end,
+	})
+end
+
+-- ============================
+-- TOPO DA TORRE
+-- ============================
+TeleportTab:CreateSection("Tower")
+
+-- Procura a plataforma mais alta do mapa (o topo muda a cada rodada)
+local function findTopPlatform()
+	local best, bestY = nil, -math.huge
+	local char = LocalPlayer.Character
+	for _, d in ipairs(workspace:GetDescendants()) do
+		if d:IsA("BasePart") and d.CanCollide and d.Parent ~= char and not (char and d:IsDescendantOf(char)) then
+			local area = d.Size.X * d.Size.Z
+			if area >= 25 and d.Position.Y > bestY then
+				best, bestY = d, d.Position.Y
+			end
+		end
+	end
+	return best
+end
+
+TeleportTab:CreateButton({
+	Name = "Teleport to Top of Tower",
+	Callback = function()
+		local part = findTopPlatform()
+		if part then
+			teleportTo(part.Position + Vector3.new(0, 4, 0))
+		else
+			notify("Topo não encontrado", "Tente 'Go Up by Studs'.")
+		end
+	end,
+})
+
+TeleportTab:CreateInput({
+	Name = "Go Up by Studs",
+	PlaceholderText = "50",
+	RemoveTextAfterFocusLost = true,
+	Flag = "TPUp",
+	Callback = function(Text)
+		local n = tonumber(Text)
+		if n then
+			local _, _, root = getCharacter()
+			if root then
+				teleportTo(root.Position + Vector3.new(0, n, 0))
+			end
+		else
+			notify("Valor inválido", "Digite um número, ex: 50")
+		end
+	end,
+})
+
+-- ============================
+-- EXTRA
+-- ============================
+TeleportTab:CreateSection("Extra")
+
+TeleportTab:CreateInput({
+	Name = "Go to Coordinates (X, Y, Z)",
+	PlaceholderText = "0, 100, 0",
+	RemoveTextAfterFocusLost = false,
+	Flag = "TPCoords",
+	Callback = function(Text)
+		local x, y, z = Text:match("(-?%d+%.?%d*)%s*,?%s*(-?%d+%.?%d*)%s*,?%s*(-?%d+%.?%d*)")
+		x, y, z = tonumber(x), tonumber(y), tonumber(z)
+		if x and y and z then
+			teleportTo(Vector3.new(x, y, z))
+		else
+			notify("Coordenadas inválidas", "Use o formato: X, Y, Z")
+		end
+	end,
+})
+
+TeleportTab:CreateButton({
+	Name = "Teleport to Spawn",
+	Callback = function()
+		local spawn = workspace:FindFirstChildOfClass("SpawnLocation")
+		if spawn then
+			teleportTo(spawn.Position + Vector3.new(0, 4, 0))
+		else
+			notify("Sem spawn", "Este lugar não tem SpawnLocation.")
+		end
 	end,
 })
