@@ -34,11 +34,7 @@ local Window = Rayfield:CreateWindow({
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
-local StarterGui = game:GetService("StarterGui")
 local LocalPlayer = Players.LocalPlayer
-
--- Desliga a CoreGui de Health -> remove a vinheta vermelha de dano (sempre)
-StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Health, false)
 
 local Tab = Window:CreateTab("Character", 4483452458)
 local Section = Tab:CreateSection("Functions")
@@ -204,7 +200,7 @@ local function getTower()
 	return workspace:FindFirstChild("tower") or workspace:FindFirstChild("Tower")
 end
 
--- Procura a luz branca do finish dentro da torre (usado pelo Activate Tower)
+-- Procura a luz branca do finish dentro da torre
 local function findFinishLight()
 	local tower = getTower()
 	if not tower then return nil end
@@ -248,13 +244,28 @@ local function findFinishLight()
 	return nil
 end
 
--- Teleporta direto pras coordenadas fixas do finish
-local FINISH_POS = Vector3.new(-0.03, 300.75, -44.56)
-
+-- Teleporta pra luz branca, parando 6 studs antes dela (dentro do corredor)
 TeleportTab:CreateButton({
 	Name = "Teleport to Finish",
 	Callback = function()
-		teleportTo(FINISH_POS)
+		local light = findFinishLight()
+		if not light then
+			notify("Luz do finish não encontrada", "A torre ainda não carregou.")
+			return
+		end
+
+		-- Direção: do centro da torre em direção à luz, para pousar do lado de dentro
+		local tower = getTower()
+		local centerPos = tower and tower:GetPivot().Position or light.Position
+		local dir = (light.Position - centerPos)
+		dir = Vector3.new(dir.X, 0, dir.Z)
+		if dir.Magnitude < 0.1 then
+			dir = Vector3.new(0, 0, -1)
+		end
+		dir = dir.Unit
+
+		local dest = light.Position - dir * 6 + Vector3.new(0, 3, 0)
+		teleportTo(dest)
 	end,
 })
 
@@ -278,15 +289,5 @@ TeleportTab:CreateButton({
 	Name = "Teleport to Spawn",
 	Callback = function()
 		teleportTo(Vector3.new(0.33, 9.85 + 3, 27.78))
-	end,
-})
-
--- Teleporta direto pra entrada do corredor do finish (coordenada fixa)
-local FINISH_POS = Vector3.new(-14.19, 275.75, 39.41)
-
-TeleportTab:CreateButton({
-	Name = "Teleport to Finish",
-	Callback = function()
-		teleportTo(FINISH_POS)
 	end,
 })
