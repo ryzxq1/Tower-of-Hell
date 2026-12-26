@@ -281,3 +281,13 @@ TeleportTab:CreateButton({
 		end
 	end,
 })
+
+-- ============================
+-- SPAWN
+-- ============================
+TeleportTab:CreateButton({
+	Name = "Teleport to Spawn",
+	Callback = function()
+		teleportTo(Vector3.new(0.33, 9.85 + 3, 27.78))
+	end,
+})
