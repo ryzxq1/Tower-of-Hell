@@ -281,31 +281,12 @@ TeleportTab:CreateButton({
 	end,
 })
 
--- Teleporta pra ENTRADA do corredor do finish (antes da luz branca)
--- Offsets ajustáveis: recuo horizontal e altura abaixo da luz
-local FINISH_ENTER_BACK = 14   -- studs de recuo antes da luz (entrada do corredor)
-local FINISH_ENTER_DOWN = 8    -- studs abaixo da luz (o corredor fica abaixo dela)
+-- Teleporta direto pra entrada do corredor do finish (coordenada fixa)
+local FINISH_POS = Vector3.new(-14.19, 275.75, 39.41)
 
 TeleportTab:CreateButton({
 	Name = "Teleport to Finish",
 	Callback = function()
-		local light = findFinishLight()
-		if not light then
-			notify("Luz do finish não encontrada", "A torre ainda não carregou.")
-			return
-		end
-
-		-- Direção: do centro da torre em direção à luz (para o recuo apontar pra fora do corredor)
-		local tower = getTower()
-		local centerPos = tower and tower:GetPivot().Position or light.Position
-		local dir = light.Position - centerPos
-		dir = Vector3.new(dir.X, 0, dir.Z)
-		if dir.Magnitude < 0.1 then
-			dir = Vector3.new(0, 0, -1)
-		end
-		dir = dir.Unit
-
-		local dest = light.Position - dir * FINISH_ENTER_BACK - Vector3.new(0, FINISH_ENTER_DOWN, 0)
-		teleportTo(dest)
+		teleportTo(FINISH_POS)
 	end,
 })
